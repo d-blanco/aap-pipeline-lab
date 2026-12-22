@@ -23,3 +23,5 @@
         content: "{{ 'Under construction' if break_site else 'bankapp release ' ~ release }}\n"
         dest: /var/www/html/release.html
         mode: "0644"
+
+    - shell: echo "quick fix"
