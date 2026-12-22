@@ -1,0 +1,25 @@
+---
+- name: Deploy a bankapp release
+  hosts: web
+  become: true
+  vars:
+    release: "1.0"
+    break_site: false
+
+  tasks:
+    - name: Install Apache
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+
+    - name: Start and enable Apache
+      ansible.builtin.service:
+        name: httpd
+        state: started
+        enabled: true
+
+    - name: Deploy the release page
+      ansible.builtin.copy:
+        content: "{{ 'Under construction' if break_site else 'bankapp release ' ~ release }}\n"
+        dest: /var/www/html/release.html
+        mode: "0644"

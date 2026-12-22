@@ -1,0 +1,13 @@
+---
+- name: Roll back to the last good release
+  hosts: web
+  become: true
+  vars:
+    good_release: "1.0"
+
+  tasks:
+    - name: Deploy the last good release page
+      ansible.builtin.copy:
+        content: "bankapp release {{ good_release }}\n"
+        dest: /var/www/html/release.html
+        mode: "0644"

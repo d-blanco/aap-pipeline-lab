@@ -1,0 +1,19 @@
+---
+- name: Smoke test the release
+  hosts: web
+  gather_facts: false
+
+  tasks:
+    - name: Request the release page the way a customer would
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/release.html"
+        return_content: true
+      register: page
+      delegate_to: localhost
+
+    - name: Check the page shows a release
+      ansible.builtin.assert:
+        that:
+          - "'bankapp release' in page.content"
+        fail_msg: "Smoke test failed on {{ inventory_hostname }}. The page says: {{ page.content | trim }}"
+        success_msg: "Smoke test passed on {{ inventory_hostname }}: {{ page.content | trim }}"
