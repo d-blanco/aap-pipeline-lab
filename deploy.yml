@@ -3,7 +3,7 @@
   hosts: web
   become: true
   vars:
-    release: "1.0"
+    release: "1.1"
     break_site: false
 
   tasks:

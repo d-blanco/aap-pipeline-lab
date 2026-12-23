@@ -17,3 +17,39 @@ jobs:
         run: pip install ansible-core ansible-lint
       - name: Lint the playbooks
         run: ansible-lint
+
+  deploy:
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Launch the release workflow in AAP
+        env:
+          AAP_URL: ${{ vars.AAP_URL }}
+          AAP_TOKEN: ${{ secrets.AAP_TOKEN }}
+          WORKFLOW_ID: ${{ vars.AAP_WORKFLOW_ID }}
+        run: |
+          api="${AAP_URL%/}/api/controller/v2"
+          auth="Authorization: Bearer $AAP_TOKEN"
+          job=$(curl -sk -X POST -H "$auth" \
+            "$api/workflow_job_templates/$WORKFLOW_ID/launch/" | jq -r '.workflow_job // empty' || true)
+          if [ -z "$job" ]; then
+            echo "AAP did not start the workflow. Check AAP_URL, AAP_TOKEN, and AAP_WORKFLOW_ID."
+            exit 1
+          fi
+          echo "Started AAP workflow job $job"
+          while true; do
+            status=$(curl -sk -H "$auth" "$api/workflow_jobs/$job/" | jq -r .status)
+            echo "Workflow job $job: $status"
+            case "$status" in
+              successful) break ;;
+              failed|error|canceled) exit 1 ;;
+            esac
+            sleep 10
+          done
+          failed=$(curl -sk -H "$auth" "$api/workflow_jobs/$job/workflow_nodes/" |
+            jq -r '.results[].summary_fields.job | select(.status == "failed") | .name')
+          if [ -n "$failed" ]; then
+            echo "The release was rolled back. Failed step: $failed"
+            exit 1
+          fi
