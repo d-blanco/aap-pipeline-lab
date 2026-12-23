@@ -4,7 +4,7 @@
   become: true
   vars:
     release: "1.1"
-    break_site: false
+    break_site: true
 
   tasks:
     - name: Install Apache
